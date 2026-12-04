@@ -1,0 +1,19 @@
+{
+  "name": "Réservations clients",
+  "short_name": "Réservations",
+  "description": "Générateur PDF de réservation voyageur",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#edf2f1",
+  "theme_color": "#0d4245",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
