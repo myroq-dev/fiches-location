@@ -17,7 +17,7 @@
     .panel{border:1px solid #d9e5e1;background:#fff;box-shadow:0 10px 36px #123e4120;border-radius:20px;overflow:hidden}
     .panelheading{padding:20px 22px;border-bottom:1px solid #e2ebe8;display:flex;gap:12px;justify-content:space-between;align-items:center}.panelheading h2{font-size:18px;margin:0}.panelheading p{font-size:12px;margin:5px 0 0;color:#658089;line-height:1.4}
     form{padding:22px}.sectionlabel{font-size:11px;font-weight:900;letter-spacing:1.3px;text-transform:uppercase;color:#168071;margin:0 0 13px}.section{padding-bottom:20px;margin-bottom:20px;border-bottom:1px solid #e1eae7}.section:last-of-type{border-bottom:0;margin-bottom:0}
-    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.field{display:flex;flex-direction:column;gap:6px;margin-bottom:13px}.field:last-child{margin-bottom:0}.field label{font-weight:750;font-size:12px;color:#35515a}.field input{min-width:0;max-width:100%;border-radius:10px;border:1.5px solid #cbdad8;background:#fff;padding:11px 11px;font-size:16px;font-family:inherit;color:#1c3640;outline:none;transition:border-color .2s}.field input:focus{border-color:#0a8976;box-shadow:0 0 0 3px #0a897617}.field input:disabled{color:#95aaa8;background:#f3f7f5}.field input::placeholder{color:#9daea8}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.field{display:flex;flex-direction:column;gap:6px;margin-bottom:13px}.field:last-child{margin-bottom:0}.field label{font-weight:750;font-size:12px;color:#35515a}.field input,.field select{min-width:0;max-width:100%;border-radius:10px;border:1.5px solid #cbdad8;background:#fff;padding:11px 11px;font-size:16px;font-family:inherit;color:#1c3640;outline:none;transition:border-color .2s}.field[hidden]{display:none}.field input:focus,.field select:focus{border-color:#0a8976;box-shadow:0 0 0 3px #0a897617}.field input:disabled{color:#95aaa8;background:#f3f7f5}.field input::placeholder{color:#9daea8}
     .tick{display:flex;align-items:center;gap:10px;font-size:14px;color:#27494a;font-weight:750;padding:8px 0 12px}.tick input{accent-color:#0d816d;width:19px;height:19px;margin:0}
     .hint{margin:9px 0 0;font-size:12px;color:#718789;line-height:1.45}.error{color:#9b2934;font-size:13px;min-height:19px;margin:10px 0}.summary{background:#eaf7f0;border-radius:14px;padding:15px 16px;margin-top:10px}.sumrow{display:flex;justify-content:space-between;gap:20px;font-size:13px;color:#3b595a;padding:4px 0}.sumrow strong{font-variant-numeric:tabular-nums;color:#143f40}.sumrow.due{border-top:1px solid #c6e0d3;margin-top:7px;padding-top:13px;font-size:18px;font-weight:850;color:#005743}.sumrow.due strong{color:#005743}
     .controls{display:flex;flex-wrap:wrap;gap:9px;margin-top:15px}.btn{border:0;border-radius:11px;cursor:pointer;white-space:normal;font-family:inherit;font-size:13px;line-height:1.3;font-weight:750;padding:12px 15px;min-height:45px;display:inline-flex;align-items:center;justify-content:center;gap:8px}.btn-primary{background:#0a655b;color:white}.btn-dark{background:#133c44;color:white}.btn-outline{border:1px solid #b9cfcd;color:#23545a;background:white}.btn:focus-visible{outline:3px solid #6db8ad;outline-offset:2px}.btn:disabled{cursor:not-allowed;opacity:.42}.btn.flex{flex:1}
@@ -41,7 +41,10 @@
           <div class="field"><label for="guests">Nombre de voyageurs *</label><input type="number" min="1" max="100" step="1" inputmode="numeric" id="guests" placeholder="Ex. 4" required></div>
         </div>
         <div class="section"><p class="sectionlabel">02 · Détail financier</p>
-          <div class="field"><label for="rate">Tarif par nuit (DH) *</label><input type="number" id="rate" min="0" step="0.01" inputmode="decimal" placeholder="Ex. 500" required></div>
+          <div class="field"><label for="pricingMode">Mode de tarification</label><select id="pricingMode"><option value="nightly">Tarif par nuit</option><option value="flat">Forfait pour tout le séjour</option></select></div>
+          <div class="field" id="nightlyBox"><label for="rate">Tarif par nuit (DH) *</label><input type="number" id="rate" min="0" step="0.01" inputmode="decimal" placeholder="Ex. 500" required></div>
+          <div class="field" id="flatBox" hidden><label for="flatPrice">Forfait du séjour (DH) *</label><input type="number" id="flatPrice" min="0" step="0.01" inputmode="decimal" placeholder="Ex. 14 000" disabled></div>
+          <p class="hint" id="pricingHint">Le total est calculé à partir du prix par nuit et du nombre de nuits.</p>
           <label class="tick" for="cleaningEnabled"><input id="cleaningEnabled" type="checkbox"> Ajouter des frais de ménage</label>
           <div class="field"><label for="cleaning">Montant du ménage (DH)</label><input type="number" min="0" step="0.01" id="cleaning" inputmode="decimal" placeholder="Ex. 200" disabled></div>
           <div class="field"><label for="extraReason">Motif du supplément (facultatif)</label><input id="extraReason" placeholder="Ex. lit bébé, arrivée tardive..." maxlength="55"></div>
@@ -49,7 +52,7 @@
           <div class="field"><label for="advance">Avance déjà versée (DH)</label><input type="number" min="0" step="0.01" id="advance" inputmode="decimal" placeholder="0"></div>
         </div>
         <div><p class="sectionlabel">03 · Calcul automatique</p>
-          <div class="summary" aria-live="polite"><div class="sumrow"><span>Durée</span><strong id="sumNights">—</strong></div><div class="sumrow"><span>Total des nuits</span><strong id="sumStay">0 DH</strong></div><div class="sumrow"><span>Ménage + supplément</span><strong id="sumOptions">0 DH</strong></div><div class="sumrow"><span>Total réservation</span><strong id="sumTotal">0 DH</strong></div><div class="sumrow"><span>Avance</span><strong id="sumAdvance">0 DH</strong></div><div class="sumrow due"><span>Reste à payer</span><strong id="sumDue">0 DH</strong></div></div>
+          <div class="summary" aria-live="polite"><div class="sumrow"><span>Durée</span><strong id="sumNights">—</strong></div><div class="sumrow"><span id="sumStayLabel">Total des nuits</span><strong id="sumStay">0 DH</strong></div><div class="sumrow"><span>Ménage + supplément</span><strong id="sumOptions">0 DH</strong></div><div class="sumrow"><span>Total réservation</span><strong id="sumTotal">0 DH</strong></div><div class="sumrow"><span>Avance</span><strong id="sumAdvance">0 DH</strong></div><div class="sumrow due"><span>Reste à payer</span><strong id="sumDue">0 DH</strong></div></div>
           <p id="error" class="error" role="alert"></p>
           <div class="controls"><button type="button" class="btn btn-primary flex" id="downloadA4">Télécharger la réservation en PDF (A4)</button><button type="button" class="btn btn-outline flex" id="share" hidden>Partager le PDF</button><button type="button" class="btn btn-outline flex" id="reset">Effacer le formulaire</button></div>
           <p class="hint">Départ standard : <strong>12h00</strong>. Le document précise qu'un check-out tardif doit être signalé à l'avance. L'heure renseignée apparaît sur la fiche.</p>
@@ -66,7 +69,7 @@
 (()=>{'use strict';
   const $=id=>document.getElementById(id);
   const W=1200,H=1700,canvas=$('preview'),ctx=canvas.getContext('2d',{alpha:false});
-  const fields=['apartment','reference','arrival','departure','arrivalTime','departureTime','primaryGuest','guests','rate','cleaning','extraReason','extra','advance'];
+  const fields=['apartment','reference','arrival','departure','arrivalTime','departureTime','primaryGuest','guests','pricingMode','rate','flatPrice','cleaning','extraReason','extra','advance'];
   const numeric=id=>{let n=Number($(id).value.replace?.(',','.')??$(id).value);return Number.isFinite(n)?n:0;};
   const money=n=>new Intl.NumberFormat('fr-FR',{minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:2}).format(n)+' DH';
   const cleanStr=s=>(s||'').replace(/\s+/g,' ').trim();
@@ -74,11 +77,11 @@
   const dateWords=d=>d?new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(d).toLocaleUpperCase('fr-FR'):'—';
   function dateRange(a,b){if(!a||!b)return 'DATES À RENSEIGNER';if(a.getUTCFullYear()===b.getUTCFullYear()&&a.getUTCMonth()===b.getUTCMonth())return `DU ${a.getUTCDate()} AU ${dateWords(b)}`;return `DU ${dateWords(a)} AU ${dateWords(b)}`;}
   function data(){let apartment=cleanStr($('apartment').value),reference=cleanStr($('reference').value),primaryGuest=cleanStr($('primaryGuest').value),a=parseDay($('arrival').value),b=parseDay($('departure').value);
-    let nights=a&&b?Math.round((b.getTime()-a.getTime())/86400000):0,guests=numeric('guests'),rate=numeric('rate'),cleanOn=$('cleaningEnabled').checked,cleaning=cleanOn?numeric('cleaning'):0,extra=numeric('extra'),advance=numeric('advance');
-    const stay=Math.round(nights*rate*100)/100,options=Math.round((cleaning+extra)*100)/100,total=Math.round((stay+options)*100)/100,due=Math.round((total-advance)*100)/100;
+    let nights=a&&b?Math.round((b.getTime()-a.getTime())/86400000):0,guests=numeric('guests'),flatMode=$('pricingMode').value==='flat',flatPrice=numeric('flatPrice'),rate=flatMode?(nights>0?flatPrice/nights:0):numeric('rate'),cleanOn=$('cleaningEnabled').checked,cleaning=cleanOn?numeric('cleaning'):0,extra=numeric('extra'),advance=numeric('advance');
+    const stay=flatMode?Math.round(flatPrice*100)/100:Math.round(nights*rate*100)/100,options=Math.round((cleaning+extra)*100)/100,total=Math.round((stay+options)*100)/100,due=Math.round((total-advance)*100)/100;
     let error='';if(!apartment)error='Renseigne l’appartement.';else if(!primaryGuest)error='Indique le nom du voyageur principal.';else if(!a||!b||nights<=0)error='Vérifie les dates : le départ doit être après l’arrivée.';else if(!Number.isInteger(guests)||guests<1)error='Indique le nombre de voyageurs.';else if(!$('arrivalTime').value||!$('departureTime').value)error='Renseigne les deux horaires.';
-    else if($('rate').value===''||rate<=0)error='Indique un tarif par nuit supérieur à zéro.';else if([cleaning,extra,advance].some(x=>x<0)||[cleaning,extra,advance].some(x=>!Number.isFinite(x)))error='Les montants ne peuvent pas être négatifs.';else if(advance>total)error='L’avance ne peut pas dépasser le total de la réservation.';
-    return {apartment,reference,primaryGuest,a,b,nights,guests,rate,cleanOn,cleaning,extra,extraReason:cleanStr($('extraReason').value),advance,stay,options,total,due,arrivalTime:$('arrivalTime').value||'—',departureTime:$('departureTime').value||'—',error}
+    else if(flatMode&&($('flatPrice').value===''||flatPrice<=0))error='Indique un forfait séjour supérieur à zéro.';else if(!flatMode&&($('rate').value===''||rate<=0))error='Indique un tarif par nuit supérieur à zéro.';else if([cleaning,extra,advance].some(x=>x<0)||[cleaning,extra,advance].some(x=>!Number.isFinite(x)))error='Les montants ne peuvent pas être négatifs.';else if(advance>total)error='L’avance ne peut pas dépasser le total de la réservation.';
+    return {apartment,reference,primaryGuest,a,b,nights,guests,flatMode,flatPrice,rate,cleanOn,cleaning,extra,extraReason:cleanStr($('extraReason').value),advance,stay,options,total,due,arrivalTime:$('arrivalTime').value||'—',departureTime:$('departureTime').value||'—',error}
   }
   const rect=(x,y,w,h,r,fill,stroke)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.lineWidth=2;ctx.strokeStyle=stroke;ctx.stroke()}};
   function write(s,x,y,size=30,weight='normal',color='#162e35',align='left'){ctx.textAlign=align;ctx.textBaseline='alphabetic';ctx.fillStyle=color;ctx.font=`${weight} ${size}px Arial, Helvetica, sans-serif`;ctx.fillText(String(s),x,y)}
@@ -105,8 +108,8 @@
     write('Voyageurs',104,762,29,'normal','#21343d');
     write(d.guests?`${d.guests} personne${d.guests>1?'s':''}`:'—',1091,762,33,'bold','#162f38','right');
     rect(85,784,1035,70,16,'#e5f3ef');write('DÉTAIL FINANCIER',112,831,33,'bold','#096457');
-    row(909,'Tarif par nuit',money(d.rate));
-    row(990,`Total séjour (${d.nights||'—'} × ${money(d.rate)})`,money(d.stay),{size:30});
+    row(909,d.flatMode?'Tarif moyen / nuit (indicatif)':'Tarif par nuit',(d.flatMode?'≈ ':'')+money(d.rate),{size:d.flatMode?27:32});
+    row(990,d.flatMode?`Forfait séjour (${d.nights||'—'} nuits)`:`Total séjour (${d.nights||'—'} × ${money(d.rate)})`,money(d.stay),{size:30});
     row(1071,'Frais de ménage',d.cleanOn?money(d.cleaning):'Non appliqués',{size:30,valSize:d.cleanOn?33:27});
     const extraLabel=d.extraReason?`Supplément · ${d.extraReason}`:'Supplément';row(1152,extraLabel.length>45?extraLabel.slice(0,44)+'…':extraLabel,money(d.extra),{size:extraLabel.length>28?26:30});
     rect(85,1204,1035,92,18,'#cff0e2');write('TOTAL RÉSERVATION',110,1262,35,'bold','#0a4f46');write(money(d.total),1090,1266,49,'bold','#074a3e','right');
@@ -117,7 +120,7 @@
     write('•  Le check-out standard s’effectue à 12h.',112,1576,29,'normal','#1b4345');
     write('•  Merci de prévenir à l’avance pour tout check-out tardif.',112,1612,26,'normal','#1b4345');
   }
-  function update(){const d=data();$('sumNights').textContent=d.nights>0?d.nights+' nuits':'—';$('sumStay').textContent=money(d.stay);$('sumOptions').textContent=money(d.options);$('sumTotal').textContent=money(d.total);$('sumAdvance').textContent=money(d.advance);$('sumDue').textContent=money(d.due);$('error').textContent=d.error;
+  function update(){const d=data();$('sumNights').textContent=d.nights>0?d.nights+' nuits':'—';$('sumStayLabel').textContent=d.flatMode?'Forfait séjour':'Total des nuits';$('sumStay').textContent=money(d.stay);$('sumOptions').textContent=money(d.options);$('sumTotal').textContent=money(d.total);$('sumAdvance').textContent=money(d.advance);$('sumDue').textContent=money(d.due);$('error').textContent=d.error;
     $('downloadA4').disabled=!!d.error;$('share').disabled=!!d.error;render(d);}
   function asBytes(s){return new TextEncoder().encode(s)}
   function buildPdf(imageBytes,w,h){
@@ -137,9 +140,9 @@
   async function share(){try{const p=createPdf();if(!p)return;if(!navigator.share||!window.File){download();return};const file=new File([p.blob],p.name,{type:'application/pdf'});if(navigator.canShare&&!navigator.canShare({files:[file]})){download();return}await navigator.share({files:[file],title:'Réservation '+$('apartment').value})}catch(e){if(e.name!=='AbortError'){$('error').textContent='Partage indisponible : utilise Télécharger PDF.';console.error(e)}}}
   function persist(){try{const vals=Object.fromEntries(fields.map(id=>[id,$(id).value]));vals.cleaningEnabled=$('cleaningEnabled').checked;localStorage.setItem('reservation-client-v1',JSON.stringify(vals))}catch(e){}}
   function restore(){try{const vals=JSON.parse(localStorage.getItem('reservation-client-v1')||'null');if(vals&&typeof vals==='object'){fields.forEach(id=>{if(typeof vals[id]==='string')$(id).value=vals[id]});$('cleaningEnabled').checked=!!vals.cleaningEnabled;}}catch(e){}}
-  function example(){Object.entries({apartment:'A1',reference:'RES-2026-0147',arrival:'2026-12-21',departure:'2026-12-30',arrivalTime:'14:00',departureTime:'12:00',primaryGuest:'Ahmed Benali',guests:'4',rate:'500',cleaning:'200',extraReason:'',extra:'0',advance:'2000'}).forEach(([k,v])=>$(k).value=v);$('cleaningEnabled').checked=true;sync()}
+  function example(){Object.entries({apartment:'A1',reference:'RES-2026-0147',arrival:'2026-12-21',departure:'2026-12-30',arrivalTime:'14:00',departureTime:'12:00',primaryGuest:'Ahmed Benali',guests:'4',rate:'500',cleaning:'200',pricingMode:'nightly',flatPrice:'',extraReason:'',extra:'0',advance:'2000'}).forEach(([k,v])=>$(k).value=v);$('cleaningEnabled').checked=true;sync()}
   function reset(){try{localStorage.removeItem('reservation-client-v1')}catch(e){}HTMLFormElement.prototype.reset.call($('bookingForm'));$('arrivalTime').value='14:00';$('departureTime').value='12:00';sync()}
-  function sync(){ $('cleaning').disabled=!$('cleaningEnabled').checked;persist();update();}
+  function sync(){const flat=$('pricingMode').value==='flat';$('nightlyBox').hidden=flat;$('flatBox').hidden=!flat;$('rate').disabled=flat;$('rate').required=!flat;$('flatPrice').disabled=!flat;$('flatPrice').required=flat;$('pricingHint').textContent=flat?'Le forfait saisi reste exact. Le tarif moyen par nuit est affiché à titre indicatif (arrondi à 2 décimales).':'Le total est calculé à partir du tarif par nuit et du nombre de nuits.';$('cleaning').disabled=!$('cleaningEnabled').checked;persist();update();}
   function init(){restore();fields.forEach(id=>$(id).addEventListener('input',sync));$('cleaningEnabled').addEventListener('change',sync);$('demo').addEventListener('click',example);$('reset').addEventListener('click',reset);$('downloadA4').addEventListener('click',download);$('share').addEventListener('click',share);$('bookingForm').addEventListener('submit',e=>e.preventDefault());if(navigator.share&&window.File)$('share').hidden=false;sync()}
   init();
   if('serviceWorker' in navigator && location.protocol==='https:') window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
