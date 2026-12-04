@@ -51,7 +51,7 @@
         <div><p class="sectionlabel">03 · Calcul automatique</p>
           <div class="summary" aria-live="polite"><div class="sumrow"><span>Durée</span><strong id="sumNights">—</strong></div><div class="sumrow"><span>Total des nuits</span><strong id="sumStay">0 DH</strong></div><div class="sumrow"><span>Ménage + supplément</span><strong id="sumOptions">0 DH</strong></div><div class="sumrow"><span>Total réservation</span><strong id="sumTotal">0 DH</strong></div><div class="sumrow"><span>Avance</span><strong id="sumAdvance">0 DH</strong></div><div class="sumrow due"><span>Reste à payer</span><strong id="sumDue">0 DH</strong></div></div>
           <p id="error" class="error" role="alert"></p>
-          <div class="controls"><button type="button" class="btn btn-primary flex" id="downloadA5">Télécharger PDF client (A5)</button><button type="button" class="btn btn-dark flex" id="downloadA4">PDF imprimable (A4)</button><button type="button" class="btn btn-outline flex" id="share" hidden>Partager le PDF</button><button type="button" class="btn btn-outline flex" id="reset">Effacer le formulaire</button></div>
+          <div class="controls"><button type="button" class="btn btn-primary flex" id="downloadA4">Télécharger la réservation en PDF (A4)</button><button type="button" class="btn btn-outline flex" id="share" hidden>Partager le PDF</button><button type="button" class="btn btn-outline flex" id="reset">Effacer le formulaire</button></div>
           <p class="hint">Départ standard : <strong>12h00</strong>. Le document précise qu'un check-out tardif doit être signalé à l'avance. L'heure renseignée apparaît sur la fiche.</p>
         </div>
       </form>
@@ -118,29 +118,29 @@
     write('•  Merci de prévenir à l’avance pour tout check-out tardif.',112,1612,26,'normal','#1b4345');
   }
   function update(){const d=data();$('sumNights').textContent=d.nights>0?d.nights+' nuits':'—';$('sumStay').textContent=money(d.stay);$('sumOptions').textContent=money(d.options);$('sumTotal').textContent=money(d.total);$('sumAdvance').textContent=money(d.advance);$('sumDue').textContent=money(d.due);$('error').textContent=d.error;
-    $('downloadA5').disabled=!!d.error;$('downloadA4').disabled=!!d.error;$('share').disabled=!!d.error;render(d);}
+    $('downloadA4').disabled=!!d.error;$('share').disabled=!!d.error;render(d);}
   function asBytes(s){return new TextEncoder().encode(s)}
-  function buildPdf(imageBytes,w,h,format){
-    const A5=[419.528,595.276],A4=[595.276,841.89],dim=format==='A4'?A4:A5;const pw=dim[0],ph=dim[1];
+  function buildPdf(imageBytes,w,h){
+    const pw=595.276,ph=841.89;
     const pieces=[],offsets=Array(6).fill(0);let n=0;const push=b=>{pieces.push(b);n+=b.length},ascii=s=>push(asBytes(s)),obj=(i,t)=>{offsets[i]=n;ascii(`${i} 0 obj\n${t}\nendobj\n`)};
     ascii('%PDF-1.4\n%OfflineReservation\n');obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
     obj(3,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw.toFixed(3)} ${ph.toFixed(3)}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
     offsets[4]=n;ascii(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imageBytes.length} >>\nstream\n`);push(imageBytes);ascii('\nendstream\nendobj\n');
-    const ratio=w/h;const mx=format==='A4'?35:0,my=format==='A4'?43:0;const scale=Math.min((pw-2*mx)/w,(ph-2*my)/h);const dw=w*scale,dh=h*scale,dx=(pw-dw)/2,dy=(ph-dh)/2;
+    const mx=35,my=43;const scale=Math.min((pw-2*mx)/w,(ph-2*my)/h);const dw=w*scale,dh=h*scale,dx=(pw-dw)/2,dy=(ph-dh)/2;
     const commands=`q\n${dw.toFixed(3)} 0 0 ${dh.toFixed(3)} ${dx.toFixed(3)} ${dy.toFixed(3)} cm\n/Im0 Do\nQ\n`,raw=asBytes(commands);
     offsets[5]=n;ascii(`5 0 obj\n<< /Length ${raw.length} >>\nstream\n`);push(raw);ascii('endstream\nendobj\n');const xref=n;ascii('xref\n0 6\n0000000000 65535 f \n');for(let i=1;i<=5;i++)ascii(String(offsets[i]).padStart(10,'0')+' 00000 n \n');ascii(`trailer\n<< /Root 1 0 R /Size 6 >>\nstartxref\n${xref}\n%%EOF\n`);
     const out=new Uint8Array(n);let p=0;for(const part of pieces){out.set(part,p);p+=part.length}return new Blob([out],{type:'application/pdf'});
   }
-  function createPdf(format){const d=data();if(d.error){update();return null}render(d);const url=canvas.toDataURL('image/jpeg',.96),decoded=atob(url.split(',')[1]),bytes=new Uint8Array(decoded.length);for(let i=0;i<decoded.length;i++)bytes[i]=decoded.charCodeAt(i);
-    return {blob:buildPdf(bytes,W,H,format),name:`Reservation_${d.apartment.replace(/[^a-z\dÀ-ÿ_-]+/gi,'_')}_${$('arrival').value}_${$('departure').value}_${format}.pdf`};}
-  function download(format){try{const p=createPdf(format);if(!p)return;const url=URL.createObjectURL(p.blob),a=document.createElement('a');a.href=url;a.download=p.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}catch(e){$('error').textContent='Erreur de génération du PDF. Essaie un autre navigateur.';console.error(e)}}
-  async function share(){try{const p=createPdf('A5');if(!p)return;if(!navigator.share||!window.File){download('A5');return};const file=new File([p.blob],p.name,{type:'application/pdf'});if(navigator.canShare&&!navigator.canShare({files:[file]})){download('A5');return}await navigator.share({files:[file],title:'Réservation '+$('apartment').value})}catch(e){if(e.name!=='AbortError'){$('error').textContent='Partage indisponible : utilise Télécharger PDF.';console.error(e)}}}
+  function createPdf(){const d=data();if(d.error){update();return null}render(d);const url=canvas.toDataURL('image/jpeg',.96),decoded=atob(url.split(',')[1]),bytes=new Uint8Array(decoded.length);for(let i=0;i<decoded.length;i++)bytes[i]=decoded.charCodeAt(i);
+    return {blob:buildPdf(bytes,W,H),name:`Reservation_${d.apartment.replace(/[^a-z\dÀ-ÿ_-]+/gi,'_')}_${$('arrival').value}_${$('departure').value}_A4.pdf`};}
+  function download(){try{const p=createPdf();if(!p)return;const url=URL.createObjectURL(p.blob),a=document.createElement('a');a.href=url;a.download=p.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}catch(e){$('error').textContent='Erreur de génération du PDF. Essaie un autre navigateur.';console.error(e)}}
+  async function share(){try{const p=createPdf();if(!p)return;if(!navigator.share||!window.File){download();return};const file=new File([p.blob],p.name,{type:'application/pdf'});if(navigator.canShare&&!navigator.canShare({files:[file]})){download();return}await navigator.share({files:[file],title:'Réservation '+$('apartment').value})}catch(e){if(e.name!=='AbortError'){$('error').textContent='Partage indisponible : utilise Télécharger PDF.';console.error(e)}}}
   function persist(){try{const vals=Object.fromEntries(fields.map(id=>[id,$(id).value]));vals.cleaningEnabled=$('cleaningEnabled').checked;localStorage.setItem('reservation-client-v1',JSON.stringify(vals))}catch(e){}}
   function restore(){try{const vals=JSON.parse(localStorage.getItem('reservation-client-v1')||'null');if(vals&&typeof vals==='object'){fields.forEach(id=>{if(typeof vals[id]==='string')$(id).value=vals[id]});$('cleaningEnabled').checked=!!vals.cleaningEnabled;}}catch(e){}}
   function example(){Object.entries({apartment:'A1',reference:'RES-2026-0147',arrival:'2026-12-21',departure:'2026-12-30',arrivalTime:'14:00',departureTime:'12:00',primaryGuest:'Ahmed Benali',guests:'4',rate:'500',cleaning:'200',extraReason:'',extra:'0',advance:'2000'}).forEach(([k,v])=>$(k).value=v);$('cleaningEnabled').checked=true;sync()}
   function reset(){try{localStorage.removeItem('reservation-client-v1')}catch(e){}HTMLFormElement.prototype.reset.call($('bookingForm'));$('arrivalTime').value='14:00';$('departureTime').value='12:00';sync()}
   function sync(){ $('cleaning').disabled=!$('cleaningEnabled').checked;persist();update();}
-  function init(){restore();fields.forEach(id=>$(id).addEventListener('input',sync));$('cleaningEnabled').addEventListener('change',sync);$('demo').addEventListener('click',example);$('reset').addEventListener('click',reset);$('downloadA5').addEventListener('click',()=>download('A5'));$('downloadA4').addEventListener('click',()=>download('A4'));$('share').addEventListener('click',share);$('bookingForm').addEventListener('submit',e=>e.preventDefault());if(navigator.share&&window.File)$('share').hidden=false;sync()}
+  function init(){restore();fields.forEach(id=>$(id).addEventListener('input',sync));$('cleaningEnabled').addEventListener('change',sync);$('demo').addEventListener('click',example);$('reset').addEventListener('click',reset);$('downloadA4').addEventListener('click',download);$('share').addEventListener('click',share);$('bookingForm').addEventListener('submit',e=>e.preventDefault());if(navigator.share&&window.File)$('share').hidden=false;sync()}
   init();
   if('serviceWorker' in navigator && location.protocol==='https:') window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 })();
