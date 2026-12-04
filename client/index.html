@@ -37,6 +37,7 @@
           <div class="grid"><div class="field"><label for="apartment">Appartement *</label><input id="apartment" autocomplete="off" placeholder="Ex. A1, B1, C2..." maxlength="28" required></div><div class="field"><label for="reference">Référence (facultatif)</label><input id="reference" autocomplete="off" placeholder="Ex. RES-001" maxlength="30"></div></div>
           <div class="grid"><div class="field"><label for="arrival">Date d'arrivée *</label><input type="date" id="arrival" required></div><div class="field"><label for="departure">Date de départ *</label><input type="date" id="departure" required></div></div>
           <div class="grid"><div class="field"><label for="arrivalTime">Heure d'arrivée *</label><input type="time" id="arrivalTime" value="14:00" required></div><div class="field"><label for="departureTime">Heure de départ *</label><input type="time" id="departureTime" value="12:00" required></div></div>
+          <div class="field"><label for="primaryGuest">Nom et prénom du voyageur principal *</label><input id="primaryGuest" autocomplete="name" placeholder="Ex. Ahmed Benali" maxlength="80" required></div>
           <div class="field"><label for="guests">Nombre de voyageurs *</label><input type="number" min="1" max="100" step="1" inputmode="numeric" id="guests" placeholder="Ex. 4" required></div>
         </div>
         <div class="section"><p class="sectionlabel">02 · Détail financier</p>
@@ -65,19 +66,19 @@
 (()=>{'use strict';
   const $=id=>document.getElementById(id);
   const W=1200,H=1700,canvas=$('preview'),ctx=canvas.getContext('2d',{alpha:false});
-  const fields=['apartment','reference','arrival','departure','arrivalTime','departureTime','guests','rate','cleaning','extraReason','extra','advance'];
+  const fields=['apartment','reference','arrival','departure','arrivalTime','departureTime','primaryGuest','guests','rate','cleaning','extraReason','extra','advance'];
   const numeric=id=>{let n=Number($(id).value.replace?.(',','.')??$(id).value);return Number.isFinite(n)?n:0;};
   const money=n=>new Intl.NumberFormat('fr-FR',{minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:2}).format(n)+' DH';
   const cleanStr=s=>(s||'').replace(/\s+/g,' ').trim();
   const parseDay=s=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(s||''))return null;const [y,m,d]=s.split('-').map(Number),x=new Date(Date.UTC(y,m-1,d));return x.getUTCFullYear()===y&&x.getUTCMonth()+1===m&&x.getUTCDate()===d?x:null};
   const dateWords=d=>d?new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(d).toLocaleUpperCase('fr-FR'):'—';
   function dateRange(a,b){if(!a||!b)return 'DATES À RENSEIGNER';if(a.getUTCFullYear()===b.getUTCFullYear()&&a.getUTCMonth()===b.getUTCMonth())return `DU ${a.getUTCDate()} AU ${dateWords(b)}`;return `DU ${dateWords(a)} AU ${dateWords(b)}`;}
-  function data(){let apartment=cleanStr($('apartment').value),reference=cleanStr($('reference').value),a=parseDay($('arrival').value),b=parseDay($('departure').value);
+  function data(){let apartment=cleanStr($('apartment').value),reference=cleanStr($('reference').value),primaryGuest=cleanStr($('primaryGuest').value),a=parseDay($('arrival').value),b=parseDay($('departure').value);
     let nights=a&&b?Math.round((b.getTime()-a.getTime())/86400000):0,guests=numeric('guests'),rate=numeric('rate'),cleanOn=$('cleaningEnabled').checked,cleaning=cleanOn?numeric('cleaning'):0,extra=numeric('extra'),advance=numeric('advance');
     const stay=Math.round(nights*rate*100)/100,options=Math.round((cleaning+extra)*100)/100,total=Math.round((stay+options)*100)/100,due=Math.round((total-advance)*100)/100;
-    let error='';if(!apartment)error='Renseigne l’appartement.';else if(!a||!b||nights<=0)error='Vérifie les dates : le départ doit être après l’arrivée.';else if(!Number.isInteger(guests)||guests<1)error='Indique le nombre de voyageurs.';else if(!$('arrivalTime').value||!$('departureTime').value)error='Renseigne les deux horaires.';
+    let error='';if(!apartment)error='Renseigne l’appartement.';else if(!primaryGuest)error='Indique le nom du voyageur principal.';else if(!a||!b||nights<=0)error='Vérifie les dates : le départ doit être après l’arrivée.';else if(!Number.isInteger(guests)||guests<1)error='Indique le nombre de voyageurs.';else if(!$('arrivalTime').value||!$('departureTime').value)error='Renseigne les deux horaires.';
     else if($('rate').value===''||rate<=0)error='Indique un tarif par nuit supérieur à zéro.';else if([cleaning,extra,advance].some(x=>x<0)||[cleaning,extra,advance].some(x=>!Number.isFinite(x)))error='Les montants ne peuvent pas être négatifs.';else if(advance>total)error='L’avance ne peut pas dépasser le total de la réservation.';
-    return {apartment,reference,a,b,nights,guests,rate,cleanOn,cleaning,extra,extraReason:cleanStr($('extraReason').value),advance,stay,options,total,due,arrivalTime:$('arrivalTime').value||'—',departureTime:$('departureTime').value||'—',error}
+    return {apartment,reference,primaryGuest,a,b,nights,guests,rate,cleanOn,cleaning,extra,extraReason:cleanStr($('extraReason').value),advance,stay,options,total,due,arrivalTime:$('arrivalTime').value||'—',departureTime:$('departureTime').value||'—',error}
   }
   const rect=(x,y,w,h,r,fill,stroke)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.lineWidth=2;ctx.strokeStyle=stroke;ctx.stroke()}};
   function write(s,x,y,size=30,weight='normal',color='#162e35',align='left'){ctx.textAlign=align;ctx.textBaseline='alphabetic';ctx.fillStyle=color;ctx.font=`${weight} ${size}px Arial, Helvetica, sans-serif`;ctx.fillText(String(s),x,y)}
@@ -97,14 +98,20 @@
     write('ARRIVÉE',145,566,20,'bold','#5c7776');write(d.arrivalTime.replace(':','h'),145,598,33,'bold','#153a42');
     write('DÉPART',490,566,20,'bold','#5c7776');write(d.departureTime.replace(':','h'),490,598,33,'bold','#153a42');
     write(d.nights?`${d.nights} nuit${d.nights>1?'s':''}`:'— nuits',957,591,35,'bold','#fff','center');
-    rect(85,686,1035,75,15,'#f9fcfa','#d1e0df');row(739,'Voyageurs',d.guests?`${d.guests} personne${d.guests>1?'s':''}`:'—', {noLine:true});
+    rect(85,672,1035,107,15,'#f9fcfa','#d1e0df');
+    write('Voyageur principal',104,712,29,'normal','#21343d');
+    write(d.primaryGuest||'—',1091,712,fit(d.primaryGuest||'—',685,33),'bold','#162f38','right');
+    line(725);
+    write('Voyageurs',104,762,29,'normal','#21343d');
+    write(d.guests?`${d.guests} personne${d.guests>1?'s':''}`:'—',1091,762,33,'bold','#162f38','right');
     rect(85,784,1035,70,16,'#e5f3ef');write('DÉTAIL FINANCIER',112,831,33,'bold','#096457');
     row(909,'Tarif par nuit',money(d.rate));
     row(990,`Total séjour (${d.nights||'—'} × ${money(d.rate)})`,money(d.stay),{size:30});
     row(1071,'Frais de ménage',d.cleanOn?money(d.cleaning):'Non appliqués',{size:30,valSize:d.cleanOn?33:27});
     const extraLabel=d.extraReason?`Supplément · ${d.extraReason}`:'Supplément';row(1152,extraLabel.length>45?extraLabel.slice(0,44)+'…':extraLabel,money(d.extra),{size:extraLabel.length>28?26:30});
     rect(85,1204,1035,92,18,'#cff0e2');write('TOTAL RÉSERVATION',110,1262,35,'bold','#0a4f46');write(money(d.total),1090,1266,49,'bold','#074a3e','right');
-    row(1358,'Avance',money(d.advance),{valColor:'#0b5d53'});
+    const payer=`Avance versée par : ${d.primaryGuest||'—'}`;
+    row(1358,payer,money(d.advance),{size:fit(payer,760,29,'normal'),valColor:'#0b5d53'});
     row(1439,'Reliquat',money(d.due),{bold:true,valColor:'#085744',noLine:true});
     rect(86,1485,1033,144,18,'#eaf5f2');write('INFORMATIONS IMPORTANTES',112,1533,26,'bold','#0c6255');
     write('•  Le check-out standard s’effectue à 12h.',112,1576,29,'normal','#1b4345');
@@ -130,7 +137,7 @@
   async function share(){try{const p=createPdf('A5');if(!p)return;if(!navigator.share||!window.File){download('A5');return};const file=new File([p.blob],p.name,{type:'application/pdf'});if(navigator.canShare&&!navigator.canShare({files:[file]})){download('A5');return}await navigator.share({files:[file],title:'Réservation '+$('apartment').value})}catch(e){if(e.name!=='AbortError'){$('error').textContent='Partage indisponible : utilise Télécharger PDF.';console.error(e)}}}
   function persist(){try{const vals=Object.fromEntries(fields.map(id=>[id,$(id).value]));vals.cleaningEnabled=$('cleaningEnabled').checked;localStorage.setItem('reservation-client-v1',JSON.stringify(vals))}catch(e){}}
   function restore(){try{const vals=JSON.parse(localStorage.getItem('reservation-client-v1')||'null');if(vals&&typeof vals==='object'){fields.forEach(id=>{if(typeof vals[id]==='string')$(id).value=vals[id]});$('cleaningEnabled').checked=!!vals.cleaningEnabled;}}catch(e){}}
-  function example(){Object.entries({apartment:'A1',reference:'RES-2026-0147',arrival:'2026-12-21',departure:'2026-12-30',arrivalTime:'14:00',departureTime:'12:00',guests:'4',rate:'500',cleaning:'200',extraReason:'',extra:'0',advance:'2000'}).forEach(([k,v])=>$(k).value=v);$('cleaningEnabled').checked=true;sync()}
+  function example(){Object.entries({apartment:'A1',reference:'RES-2026-0147',arrival:'2026-12-21',departure:'2026-12-30',arrivalTime:'14:00',departureTime:'12:00',primaryGuest:'Ahmed Benali',guests:'4',rate:'500',cleaning:'200',extraReason:'',extra:'0',advance:'2000'}).forEach(([k,v])=>$(k).value=v);$('cleaningEnabled').checked=true;sync()}
   function reset(){try{localStorage.removeItem('reservation-client-v1')}catch(e){}HTMLFormElement.prototype.reset.call($('bookingForm'));$('arrivalTime').value='14:00';$('departureTime').value='12:00';sync()}
   function sync(){ $('cleaning').disabled=!$('cleaningEnabled').checked;persist();update();}
   function init(){restore();fields.forEach(id=>$(id).addEventListener('input',sync));$('cleaningEnabled').addEventListener('change',sync);$('demo').addEventListener('click',example);$('reset').addEventListener('click',reset);$('downloadA5').addEventListener('click',()=>download('A5'));$('downloadA4').addEventListener('click',()=>download('A4'));$('share').addEventListener('click',share);$('bookingForm').addEventListener('submit',e=>e.preventDefault());if(navigator.share&&window.File)$('share').hidden=false;sync()}
